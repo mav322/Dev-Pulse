@@ -1,149 +1,89 @@
-# DevPulse — Real-Time Server Monitor
+# DevPulse
 
-A lightweight, self-hosted system monitoring dashboard built with **Python + Flask**.  
-Monitor CPU, memory, disk, network, and processes — live in your browser, updating every 2 seconds.
-
-![Python](https://img.shields.io/badge/python-3.8+-blue?style=flat-square)
-![Flask](https://img.shields.io/badge/flask-3.x-lightgrey?style=flat-square)
-![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-
----
+Lightweight, self-hosted server monitoring dashboard built with Python, Flask, and `psutil`. Tracks CPU, memory, disk, network I/O, system uptime, and top processes in the browser, refreshing every 2 seconds.
 
 ## Features
 
-- **CPU** — overall usage % + per-core vertical bars + frequency
-- **Memory** — used / free with live sparkline chart
-- **Disk** — storage breakdown with usage bar
-- **Network** — cumulative sent/received + live delta sparkline
-- **Top Processes** — top 5 CPU-hogging processes, live
+- **CPU** — total usage percentage, per-core bars, and frequency
+- **Memory** — used/free RAM with live sparkline
+- **Disk** — root filesystem usage breakdown
+- **Network** — cumulative bytes sent/received with delta sparkline
+- **Top Processes** — top 5 processes sorted by CPU usage
 - **System Info** — hostname, OS, uptime, Python version
-- **Alert states** — color changes at WARNING (70%) and CRITICAL (90%)
-- **Health endpoint** — `/health` for uptime monitors and server deployments
-- Auto-refreshes every **2 seconds** via vanilla JS fetch
+- **Threshold Alerts** — warning at 70% and critical at 90%
+- **Health Endpoint** — `GET /health` for uptime checks
 
----
+## Stack
 
-## Tech Stack
+- **Backend:** Python 3.8+, Flask, `psutil`
+- **Frontend:** HTML, CSS, vanilla JavaScript, HTML5 Canvas
+- **API:** JSON over HTTP
 
-| Layer    | Technology              |
-|----------|-------------------------|
-| Backend  | Python 3.8+, Flask      |
-| Metrics  | psutil                  |
-| Frontend | HTML, CSS, Vanilla JS   |
-| Charts   | HTML5 Canvas (sparkline)|
-| API      | REST / JSON             |
-
----
-
-## Getting Started
-
-### Prerequisites
-- Python 3.8+
-- pip
-
-### Installation
+## Run Locally
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/YOUR_USERNAME/devpulse.git
-cd devpulse
+git clone https://github.com/mav322/Dev-Pulse.git
+cd Dev-Pulse
 
-# 2. (Recommended) Create a virtual environment
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 
-# 3. Install dependencies
 pip install -r requirements.txt
-
-# 4. Run
 python app.py
 ```
 
-Open **http://localhost:5000** in your browser.
+Open `http://127.0.0.1:5000`.
 
----
+### Expose on Local Network (LAN)
 
-## API Reference
+By default, DevPulse binds to `127.0.0.1` with debug mode off. To access it from other devices on your local network:
 
-### `GET /api/stats`
-Returns a JSON snapshot of all system metrics.
-
-```json
-{
-  "cpu":     { "percent": 23.5, "cores": [12, 8, 45, 3], "count": 4, "freq": 2400 },
-  "memory":  { "percent": 61.2, "used_gb": 9.8, "total_gb": 16.0, "available_gb": 6.2 },
-  "disk":    { "percent": 54.0, "used_gb": 270, "total_gb": 500, "free_gb": 230 },
-  "network": { "bytes_sent_mb": 120.5, "bytes_recv_mb": 840.2 },
-  "processes": [{ "pid": 1234, "name": "chrome", "cpu": 8.2, "mem": 3.1 }],
-  "system":  { "hostname": "mypc", "os": "Linux 5.15", "uptime": "2:34:10", "python": "3.11.0" },
-  "timestamp": "14:32:05"
-}
+```bash
+FLASK_HOST=0.0.0.0 FLASK_PORT=5000 python app.py
 ```
 
-### `GET /health`
-Returns `{ "status": "ok" }` — useful for uptime monitors like UptimeRobot.
+> Do not set `FLASK_DEBUG=true` when binding to `0.0.0.0` — Flask's interactive debugger should never be exposed on a network. For long-running deployments, run it behind a WSGI server (such as `gunicorn`) and manage it with `systemd`.
 
----
+## Run with Docker
+
+```bash
+docker build -t devpulse .
+docker run -d --name devpulse -p 5000:5000 --restart unless-stopped devpulse
+```
+
+## API Endpoints
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/` | `GET` | Monitoring dashboard UI |
+| `/api/stats` | `GET` | JSON snapshot of CPU, RAM, disk, network, system info, and top 5 processes |
+| `/health` | `GET` | Returns `{ "status": "ok", "time": "..." }` |
 
 ## Project Structure
 
-```
-devpulse/
-├── app.py              # Flask server + API routes
+```text
+Dev-Pulse/
+├── app.py              # Flask server and API endpoints
 ├── requirements.txt    # Python dependencies
+├── Dockerfile          # Container image definition
+├── .dockerignore
 ├── .gitignore
 ├── templates/
-│   └── index.html      # Dashboard UI — HTML / CSS / JS
+│   └── index.html      # Dashboard UI
 └── README.md
 ```
 
----
+## Planned Improvements
 
-## Deployment (Linux Server)
-
-To run DevPulse on a server and keep it alive:
-
-```bash
-# Install as a background service with screen
-screen -S devpulse
-python app.py
-# Ctrl+A then D to detach
-```
-
-Or use **systemd** for a proper service (recommended for production).  
-Access it at `http://YOUR_SERVER_IP:5000`.
-
-> **Note:** By default Flask binds to `0.0.0.0`, so the dashboard is reachable on your local network too.
-
----
-
-## Future Roadmap
-
-- [ ] Historical data logging to SQLite
-- [ ] Alert notifications (email / webhook)
-- [ ] Multi-machine support over network
-- [ ] Docker container
-- [ ] Auth / password protection for public servers
-
----
-
-## What I Learned
-
-- Building REST APIs with **Flask** and returning structured JSON
-- Reading live system metrics with **psutil**
-- Real-time frontend updates using `setInterval` + `fetch`
-- Drawing live **sparkline charts** with HTML5 Canvas
-- Structuring a full-stack Python web project end-to-end
-
----
+- Historical metrics logging to SQLite
+- Basic authentication for non-LAN access
+- Alert notifications via webhook/email
 
 ## Author
 
-**Mayank** — BCA Student, Manipal University Jaipur  
-[GitHub](https://github.com/YOUR_USERNAME) · [LinkedIn](https://linkedin.com/in/YOUR_PROFILE)
-
----
+**Mayank Virwani** — BCA Student, Manipal University Jaipur  
+[GitHub](https://github.com/mav322) · [LinkedIn](https://linkedin.com/in/mayank-virwani-11133a212)
 
 ## License
 
-MIT — free to use, modify, and deploy.
+MIT
