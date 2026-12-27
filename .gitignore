@@ -22,9 +22,7 @@ env/
 .DS_Store
 Thumbs.db
 
-# Logs
+# Logs & local config
 *.log
-
-# Local config
 .env
 config.local.py
